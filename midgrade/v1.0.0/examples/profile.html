@@ -1,0 +1,81 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MidGrade | درون‌یابی ارتفاع</title>
+<div dir="rtl" lang="fa" id="mg-section-profile" class="tabular-nums">
+<style>
+#mg-section-profile {font-family:Tahoma,"Noto Sans Arabic",sans-serif;line-height:1.75;--mg-line:var(--viz-series-1, currentColor);--mg-point:var(--viz-series-2,currentColor)}
+#mg-section-profile .mg-controls {display:grid;grid-template-columns: minmax(125px,1fr) minmax(145px,1.7fr);align-items:center;gap:8px 24px}
+#mg-section-profile .mg-plot {display:block;width:100%;height:250px;direction:ltr}
+#mg-section-profile .mg-details {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
+#mg-section-profile .mg-unit {margin-top:12px}
+@media(max-width:445px){#mg-section-profile .mg-controls {grid-template-columns:1fr}}
+</style>
+<div class="mg-controls">
+<label class="form-label">جفت نقاط نقشه
+<select class="form-select" dir="ltr" id="mg-pair">
+<option value="0">A1 — B1</option><option value="1">A2 — B2</option><option value="2">A3 — B3</option><option value="3">A4 — B4</option>
+</select></label>
+<label class="form-label"><span>تعداد نقاط میانی در هر اتصال ‌ <output id="mg-qty" for="mg-range">۳</output></span>
+<input class="form-range" id="mg-range" type="range" dir="ltr" min="1" max="7" step="1" value="3"></label>
+</div>
+<div class="mg-unit text-small">ارتفاع (متر)</div>
+<svg class="mg-plot" role="img"></svg>
+<div class="mg-details" aria-live="polite">
+<span>فاصلهٔ افقی هر گام ‌ <b id="mg-step"></b></span>
+<span>شیب ‌ <bdi dir="ltr" id="mg-slope"></bdi></span>
+<span>مجموع چهار جفت ‌ <b id="mg-total"></b></span>
+</div>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('mg-section-profile');
+const $=q=>root.querySelector(q);
+const pair=$('#mg-pair'),slider=$('#mg-range'),svg=$('svg');
+const rows=[[100,108],[102,106],[104,100],[106,106]];
+const fmt=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2});
+function mark(kind,attrs,str){
+  const el=document.createElementNS('http://www.w3.org/2000/svg',kind);
+  for(const [k,v] of Object.entries(attrs)) el.setAttribute(k,v);
+  if(str!==undefined)el.textContent=str;
+  svg.append(el);
+}
+function draw(){
+  const k=Number(pair.value),n=slider.valueAsNumber, [a,b]=rows[k],w=svg.clientWidth;
+  if(!w)return;
+  const parts=n+1,dx=(w-60)/parts,f=z=>fmt.format(z);
+  const points=Array.from({length:parts+1},(_,i)=>{
+    const z=a+(b-a)*i/parts;
+    return {i,z,x:30+dx*i,y:152-(z-100)*(w<500?9:13),d:40*i/parts};
+  });
+  $('#mg-qty').textContent=f(n);
+  $('#mg-step').textContent=f(40/parts)+' متر';
+  $('#mg-total').textContent=f(n*rows.length)+' نقطه';
+  $('#mg-slope').textContent=f((b-a)*100/40)+'٪';
+  svg.replaceChildren();
+  svg.setAttribute('aria-label','ارتفاع‌ها از چپ به راست به متر، '+points.map(p=>f(p.z)).join('، '));
+  const line=(x1,y1,x2,y2,stroke,weight,extra={})=>mark('line',{x1,y1,x2,y2,stroke,'stroke-width':weight,...extra});
+  const label=(x,y,s,size=13,weight=400)=>mark('text',{x,y,fill:'currentColor','text-anchor':'middle','font-size':size,'font-weight':weight},s);
+  const path='var(--mg-line)',inner='var(--mg-point)',first=points[0],last=points[parts];
+  line(first.x,178,last.x,178,'currentColor',1,{opacity:0.45});
+  for(const p of points){
+    line(p.x,p.y+6,p.x,178,'currentColor',1,{'stroke-dasharray':'3 4',opacity:0.28});
+    line(p.x,175,p.x,181,'currentColor',1,{opacity:0.65});
+  }
+  line(first.x,first.y,last.x,last.y,path,2.4);
+  for(const p of points){
+    const end=p.i===0||p.i===parts;
+    if(end)mark('rect',{x:p.x-5,y:p.y-5,width:10,height:10,rx:1,fill:path});
+    else mark('circle',{cx:p.x,cy:p.y,r:4.7,fill:inner});
+    const ly=dx<55?(p.i%2?24:56):p.y-12;
+    if(dx<55)line(p.x,p.y-7,p.x,ly+7,'currentColor',1,{opacity:0.52});
+    label(p.x,ly,f(p.z),dx<55?12:14,end?600:500);
+    if(dx>=48||p.i%2===0||p.i===parts){
+      if(!(dx<48 && p.i===parts-1))label(p.x,201,f(p.d),12);
+    }
+  }
+  label(w/2,235,'فاصلهٔ افقی از ابتدای خط (متر)',12);
+}
+pair.addEventListener('change',draw);
+slider.addEventListener('input',draw);
+draw();
+new ResizeObserver(draw).observe(svg);
+})();
+</script>
