@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>کنترل جفت نقاط | MidGrade</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#143039;--pine:#08665d;--rule:#ccdad5;--sand:#f5f6ef;--rust:#a43d18}
+body{margin:0;color:var(--ink);background:var(--sand);font:16px/1.94 Tahoma,Arial,sans-serif}
+main{width:min(1040px,93%);margin:26px auto}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{border-top:4px solid var(--pine);padding-top:10px;font-size:14px;color:var(--pine)}
+.brand{font:600 14px/1.5 monospace;letter-spacing:1px}h1{font-size:clamp(23px,3.8vw,33px);line-height:1.55;margin:22px 0 5px}
+p{margin:0 0 14px}h2{font-size:18px;margin:0 0 8px}article{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:start;margin-top:24px}
+section{padding:18px;background:#fff;border:1px solid var(--rule);border-radius:13px}
+button,input{font:inherit;cursor:pointer}button{border-radius:8px;background:#fff;border:1px solid var(--rule);color:var(--ink);padding:6px 12px;flex:1}
+button[aria-pressed=true]{background:var(--pine);color:white;border-color:transparent}#cross[aria-pressed=true]{background:var(--rust)}
+button:focus-visible,input:focus-visible{outline:3px solid #d88c24}
+svg{display:block;width:100%;margin:16px auto 6px;background:#f6faf8;border-radius:8px;direction:ltr}
+#chart text{fill:var(--ink);font:15px monospace}#chart .mark{stroke:white;stroke-width:2}
+.co{display:flex;gap:6px;margin:8px 0}#n{width:100%;accent-color:var(--pine);direction:ltr}
+output{font:bold 20px monospace;color:var(--pine)}table{font:15px/1.55 monospace;font-variant-numeric:tabular-nums;direction:ltr;text-align:center;border-collapse:collapse;width:100%;margin:12px auto}
+th,td{border-bottom:1px solid var(--rule);padding:6px 3px}th{background:#edf5f2}
+th:last-child,td:last-child{font-weight:bold;color:var(--pine)}
+#result{padding:12px 14px;border-inline-start:4px solid var(--pine);background:#eff7f4;margin-top:14px;font-size:15px}
+#result.cross{border-color:var(--rust);background:#fff6ee}
+small,footer{font-size:13px;color:#405d61}details{margin-top:14px}summary{cursor:pointer;color:var(--pine);font-weight:bold}
+code{font-size:15px;direction:ltr;display:block;text-align:left;background:#eef3f1;padding:10px;border-radius:6px}
+footer{padding-top:16px;margin-top:24px;border-top:1px solid var(--rule)}
+@media(max-width:735px){article{grid-template-columns:1fr;margin-top:15px}main{margin:12px auto}section{padding:12px}button{font-size:14px}.row{gap:4px}header{font-size:12px}svg{margin:10px 0}p{font-size:15px}}
+</style>
+</head>
+<body>
+<main>
+<header><span>محمد مساحی · نقشه‌برداری</span><span class="brand" dir="ltr">MIDGRADE / 01</span></header>
+<h1>اگر فقط تراز را بخوانیم، چه خطایی از قلم می‌افتد؟</h1>
+<p>بین دو ردیف نقطه، چند نقطهٔ میانی می‌خواهیم. هدف در این نقشه حفظ راستای هر جفت در پلان است. جای دو نقطهٔ بالا را در انتخاب خود عوض کنید و ستون Z را با حالت اول مقایسه کنید.</p>
+<article>
+<section>
+<h2>اتصال نقاط در پلان</h2>
+<div class="co" role="group" aria-label="روش اتصال">
+<button id="aligned" aria-pressed="true">هم‌راستا</button>
+<button id="cross" aria-pressed="false">جابه‌جایی جفت‌ها</button>
+</div>
+<svg viewBox="0 0 440 298" role="img" aria-labelledby="graphTitle" id="chart" xmlns="http://www.w3.org/2000/svg"></svg>
+<small>دایره‌های تیره نقاط اولیه‌اند. نقاط رنگی حاصل محاسبه‌اند. مقیاس دو محور افقی یکسان است.</small>
+<div id="result" aria-live="polite"></div>
+</section>
+<section>
+<div class="row"><label for="n">تعداد نقاط میانی در هر مسیر</label><output id="num" for="n">۲</output></div>
+<input type="range" min="1" max="6" step="1" value="2" id="n">
+<table aria-label="مختصات محاسبه‌شده"><thead><tr><th>Pair</th><th>X</th><th>Y</th><th>Z</th></tr></thead><tbody id="coords"></tbody></table>
+<small>اعداد جدول تا سه رقم اعشار گرد شده‌اند. ردیف پایین تراز ۲ و ردیف بالا تراز ۸ دارد.</small>
+<details open><summary>روش کنترل دستی</summary>
+<p>وقتی دو نقطهٔ میانی داریم، هر مسیر به سه بخش تقسیم می‌شود. در یک‌سوم مسیر، ارتفاع از ۲ به ۴ می‌رسد. در اتصال مورب، مختصات X هم تغییر می‌کند.</p>
+<code>P(k) = A + k / (n + 1) × (B − A)</code>
+</details>
+</section>
+</article>
+<footer><span>محاسبهٔ مستقل روی چهار نقطهٔ فایل نمونه، بدون اجرای اتوکد</span><span dir="ltr">two-rows.dxf · v1.0.0</span></footer>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const p={A:[0,0,2], B:[10,0,2], C:[0,6,8], D:[10,6,8]};
+let crossed=false;
+const fmt=v=>String(Number(v.toFixed(3)));
+const sx=x=>70+x*30;
+const sy=y=>236-y*30;
+function draw(){
+ const n=Number(byId('n').value);
+ byId('num').textContent=n.toLocaleString('fa');
+ byId('aligned').setAttribute('aria-pressed',String(!crossed));
+ byId('cross').setAttribute('aria-pressed',String(crossed));
+ const pairs=crossed?['AD','BC']:['AC','BD'];
+ const color=crossed?'#b0451e':'#057669';
+ let g='<title id="graphTitle">'+pairs.join(' , ')+' · '+n+'</title>';
+ for(let x=0;x<=10;x++)g+='<path d="M'+sx(x)+' 56 v180" stroke="#d3e2dd"/>';
+ for(let y=0;y<=6;y++)g+='<path d="M70 '+sy(y)+' h300" stroke="#d3e2dd"/>';
+ const points = new Map();
+ let dots='', rows='';
+ for(const pair of pairs){
+  const a=p[pair[0]],b=p[pair[1]];
+  g+='<path d="M'+sx(a[0])+' '+sy(a[1])+' L'+sx(b[0])+' '+sy(b[1])+'" stroke="'+color+'" stroke-width="2.7"/>';
+  for(let k=1;k<=n;k++){
+   const v=a.map((coord,i)=>coord+(b[i]-coord)*k/(n+1));
+   // Group exact XYZ coordinates before rounding for display.
+   const key = v.join(',');
+   if (!points.has(key)) points.set(key, {v, pairs: []});
+   points.get(key).pairs.push(pair);
+   rows+='<tr><td>'+pair+'</td>'+v.map(c=>'<td>'+fmt(c)+'</td>').join('')+'</tr>';
+  }
+ }
+ let shared = false;
+ for(const {v,pairs} of points.values()){
+  const x=sx(v[0]), y=sy(v[1]);
+  const label=pairs.join(' + ')+' · '+v.map(fmt).join(', ');
+  if(pairs.length>1){
+   shared=true;
+   dots+='<circle cx="'+x+'" cy="'+y+'" r="11" fill="none" stroke="'+color+'" stroke-width="2"/>';
+  }
+  dots+='<circle class="mark" cx="'+x+'" cy="'+y+'" r="6.8" fill="'+color+'"><title>'+label+'</title></circle>';
+ }
+ for(const [letter,pt] of Object.entries(p)){
+  const [x,y,z]=pt;
+  g+='<circle r="6.5" cx="'+sx(x)+'" cy="'+sy(y)+'" fill="#143039"/><text x="'+sx(x)+'" y="'+(sy(y)+(y?-20:29))+'" text-anchor="middle">'+letter+' ('+x+','+y+','+z+')</text>';
+ }
+ byId('chart').innerHTML=g+dots;
+ byId('coords').innerHTML=rows;
+ byId('result').className=crossed?'cross':'';
+ byId('result').textContent=(crossed?'خط‌ها در پلان همدیگر را قطع می‌کنند. ترازها تغییری نکرده‌اند.' + (shared?' دایرهٔ دوحلقه‌ای نقطهٔ مشترک دو مسیر است.':''):'در این حالت X در طول هر مسیر ثابت است. حالا جفت‌ها را جابه‌جا کنید.');
+ byId('result').textContent += ' '+(2*n).toLocaleString('fa')+' ردیف جدول، '+points.size.toLocaleString('fa')+' نقطهٔ سه‌بعدی متمایز.';
+}
+byId('aligned').onclick=()=>{crossed=false;draw()};
+byId('cross').onclick=()=>{crossed=true;draw()};
+byId('n').addEventListener('input',draw);
+draw();
+</script>
+</body></html>
